@@ -15,19 +15,31 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 EXT = ROOT / "core" / "ext"
-OUT = ROOT / "android_native" / "bin"
+ANDROID_NATIVE = ROOT / "android_native"
+CORE_INCLUDE = ROOT / "core" / "game" / "include"
+AUTOLOAD2_INCLUDE = ROOT / "core" / "game" / "libs" / "autoload_2" / "include"
+OUT = ANDROID_NATIVE / "bin"
 SOURCES = [
-    ROOT / "android_native" / "android_bridge.cpp",
-    ROOT / "android_native" / "guest_address_space.cpp",
-    ROOT / "android_native" / "ds_memory_layout.cpp",
+    ANDROID_NATIVE / "android_bridge.cpp",
+    ANDROID_NATIVE / "guest_address_space.cpp",
+    ANDROID_NATIVE / "ds_memory_layout.cpp",
+    ANDROID_NATIVE / "ds_memory_bindings.cpp",
     EXT / "gd.cpp",
 ]
-INCLUDE = EXT
 
 
 def run(command: list[str]) -> None:
     print("+", " ".join(command), flush=True)
     subprocess.run(command, cwd=ROOT, check=True)
+
+
+def include_flags() -> list[str]:
+    return [
+        f"-I{EXT}",
+        f"-I{ANDROID_NATIVE}",
+        f"-I{CORE_INCLUDE}",
+        f"-I{AUTOLOAD2_INCLUDE}",
+    ]
 
 
 def build_shared(compiler: str, output: Path, extra: list[str]) -> None:
@@ -41,8 +53,7 @@ def build_shared(compiler: str, output: Path, extra: list[str]) -> None:
         "-fno-exceptions",
         "-fno-rtti",
         "-shared",
-        f"-I{INCLUDE}",
-        f"-I{ROOT / 'android_native'}",
+        *include_flags(),
         *extra,
         *(str(source) for source in SOURCES),
         "-o",
@@ -51,12 +62,29 @@ def build_shared(compiler: str, output: Path, extra: list[str]) -> None:
     run(command)
 
 
+def build_abi_probes() -> None:
+    clang = shutil.which("clang++")
+    if not clang:
+        raise RuntimeError("clang++ is required for the i686 guest-ABI layout probe.")
+    probe32 = ANDROID_NATIVE / "tests" / "game_abi_32bit_probe.cpp"
+    run([
+        clang,
+        "--target=i686-unknown-linux-gnu",
+        "-std=c++17",
+        "-fsyntax-only",
+        f"-I{CORE_INCLUDE}",
+        f"-I{AUTOLOAD2_INCLUDE}",
+        str(probe32),
+    ])
+
+
 def build_guest_address_tests(compiler: str) -> None:
     output = OUT / "host-tests" / "guest_address_space_tests"
     output.parent.mkdir(parents=True, exist_ok=True)
-    test_source = ROOT / "android_native" / "tests" / "guest_address_space_tests.cpp"
-    address_source = ROOT / "android_native" / "guest_address_space.cpp"
-    layout_source = ROOT / "android_native" / "ds_memory_layout.cpp"
+    test_source = ANDROID_NATIVE / "tests" / "guest_address_space_tests.cpp"
+    address_source = ANDROID_NATIVE / "guest_address_space.cpp"
+    layout_source = ANDROID_NATIVE / "ds_memory_layout.cpp"
+    bindings_source = ANDROID_NATIVE / "ds_memory_bindings.cpp"
     run([
         compiler,
         "-std=c++17",
@@ -64,14 +92,16 @@ def build_guest_address_tests(compiler: str) -> None:
         "-Wall",
         "-Wextra",
         "-Werror",
-        f"-I{ROOT / 'android_native'}",
+        *include_flags(),
         str(test_source),
         str(address_source),
         str(layout_source),
+        str(bindings_source),
         "-o",
         str(output),
     ])
     subprocess.run([str(output)], cwd=ROOT, check=True)
+    build_abi_probes()
 
 
 def build_linux_host() -> None:
@@ -111,6 +141,17 @@ def build_android_arm64() -> None:
     compiler = ndk / "toolchains" / "llvm" / "prebuilt" / host_tag / "bin" / "aarch64-linux-android29-clang++"
     if not compiler.is_file():
         raise RuntimeError(f"NDK ARM64 compiler not found: {compiler}")
+
+    # This intentionally proves the unchanged source structure has a different
+    # native layout on ARM64; it must not be silently treated as a 32-bit ABI.
+    run([
+        str(compiler),
+        "-std=c++17",
+        "-fsyntax-only",
+        f"-I{CORE_INCLUDE}",
+        f"-I{AUTOLOAD2_INCLUDE}",
+        str(ANDROID_NATIVE / "tests" / "game_abi_arm64_probe.cpp"),
+    ])
 
     output = OUT / "android.arm64" / "libnsmb_android_bridge.so"
     build_shared(str(compiler), output, ["-Wl,--no-undefined"])
