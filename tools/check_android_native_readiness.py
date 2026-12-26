@@ -40,6 +40,21 @@ checks = [
         "__declspec(naked)",
     ),
     (
+        "ARM64 host fiber backend is present as a separate runtime",
+        "android_native/host_fiber_runtime.cpp",
+        "fiber_context_switch",
+    ),
+    (
+        "Portable snapshots use explicit guest region identities",
+        "android_native/portable_state_snapshot.cpp",
+        "guest_base",
+    ),
+    (
+        "Runtime input follows DS pad-bit layout",
+        "android_native/android_runtime_adapter.h",
+        "kButtonA = 1u << 0",
+    ),
+    (
         "Android bridge correctly reports that the original game is not ready",
         "android_native/android_bridge.cpp",
         '"game_core_ready", gd::Var::boolean(false)',
