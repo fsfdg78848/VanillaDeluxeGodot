@@ -8,7 +8,7 @@ namespace {
 constexpr uint64_t kAddressLimit = uint64_t{1} << 32;
 
 bool range_end(Address base, size_t size, uint64_t &end) noexcept {
-    if (base == 0 || size == 0) {
+    if (size == 0) {
         return false;
     }
     const uint64_t span = static_cast<uint64_t>(size);
@@ -74,7 +74,7 @@ void *AddressSpace::resolve_bytes(Address address, size_t size, Access access) n
 }
 
 const void *AddressSpace::resolve_bytes(Address address, size_t size, Access access) const noexcept {
-    if (address == 0 || size == 0) {
+    if (size == 0) {
         return nullptr;
     }
 
@@ -99,10 +99,10 @@ const void *AddressSpace::resolve_bytes(Address address, size_t size, Access acc
     return nullptr;
 }
 
-Address AddressSpace::encode(const void *host, size_t size) const noexcept {
+bool AddressSpace::encode(const void *host, Address &address, size_t size) const noexcept {
     uintptr_t begin = 0, end = 0;
     if (!host_range_end(host, size, begin, end)) {
-        return 0;
+        return false;
     }
 
     for (size_t i = 0; i < count_; ++i) {
@@ -110,11 +110,15 @@ Address AddressSpace::encode(const void *host, size_t size) const noexcept {
         const uintptr_t region_begin = reinterpret_cast<uintptr_t>(region.host);
         const uintptr_t region_end = region_begin + region.size;
         if (begin >= region_begin && end <= region_end) {
-            const uint64_t address = static_cast<uint64_t>(region.base) + (begin - region_begin);
-            return address < kAddressLimit ? static_cast<Address>(address) : 0;
+            const uint64_t guest_address = static_cast<uint64_t>(region.base) + (begin - region_begin);
+            if (guest_address >= kAddressLimit) {
+                return false;
+            }
+            address = static_cast<Address>(guest_address);
+            return true;
         }
     }
-    return 0;
+    return false;
 }
 
 bool self_test() noexcept {
@@ -135,7 +139,8 @@ bool self_test() noexcept {
     const uint32_t *read_word = resolve<uint32_t>(read_view, 0x02001004u);
     if (!read_word || *read_word != 0x12345678u) return false;
     if (resolve<uint32_t>(space, 0x02002000u, 1, Access::Write)) return false;
-    if (space.encode(writable + 4, sizeof(uint32_t)) != 0x02001004u) return false;
+    Address encoded = 0xffffffffu;
+    if (!space.encode(writable + 4, encoded, sizeof(uint32_t)) || encoded != 0x02001004u) return false;
     if (space.resolve_bytes(0x0200103fu, 2)) return false;
     if (space.resolve_bytes(0xfffffff0u, 32)) return false;
     if (space.resolve_bytes(0, 1)) return false;
@@ -143,6 +148,14 @@ bool self_test() noexcept {
     if (space.map(0xfffffff0u, read_only, 32, true)) return false;
     if (space.unmap(0x02002000u, read_only) == false) return false;
     if (space.resolve_bytes(0x02002000u, 1)) return false;
+
+    alignas(16) uint8_t low_memory[16]{};
+    if (!space.map(0x00000000u, low_memory, sizeof low_memory, true)) return false;
+    if (space.resolve_bytes(0, 1) != low_memory) return false;
+    encoded = 0xffffffffu;
+    if (!space.encode(low_memory, encoded) || encoded != 0) return false;
+    if (!space.unmap(0x00000000u, low_memory)) return false;
+    if (space.resolve_bytes(0, 1)) return false;
 
     space.clear();
     return space.region_count() == 0;
