@@ -199,14 +199,20 @@ func _use_reserve() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("use_item"):
 		_use_reserve()
-	# Pantalla táctil (Controls → Touch Screen: Mouse): tocar la caja de objeto de la pantalla de abajo
-	# suelta el objeto guardado, como en la DS.
+	# Touching the reserve-item slot on the DS bottom screen releases the stored item.
+	var pg := get_node_or_null("/root/PortGame")
+	if pg != null and pg.value("touch") == "Off":
+		return
+	if not show_bottom or bottom_layer == null or not bottom_layer.visible:
+		return
 	var mb := event as InputEventMouseButton
-	if mb and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT and show_bottom and bottom_layer and bottom_layer.visible:
-		var pg := get_node_or_null("/root/PortGame")
-		if pg == null or pg.value("touch") == "Mouse":
-			if Rect2(184, 120, 64, 64).has_point(bottom.get_local_mouse_position()):
-				_use_reserve()
+	if mb and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+		if Rect2(184, 120, 64, 64).has_point(bottom.get_local_mouse_position()):
+			_use_reserve()
+	elif event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed:
+		var touch := event as InputEventScreenTouch
+		if Rect2(184, 120, 64, 64).has_point(bottom.to_local(touch.position)):
+			_use_reserve()
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -252,7 +258,15 @@ func _build_ui() -> void:
 	clear_text.ds_origin = Vector2((PortCamera.GAME_SIZE.x - 256.0) / 2.0, PortCamera.GAME_SIZE.y - 192.0)
 	clear_text.view_w = PortCamera.GAME_SIZE.x
 	layer.add_child(clear_text)
-	layer.add_child(PortPauseMenu.new())
+	var pause_menu := PortPauseMenu.new()
+	var pg := get_node_or_null("/root/PortGame")
+	var touch_enabled := pg == null or pg.value("touch") != "Off"
+	if touch_enabled and (OS.has_feature("mobile") or OS.get_environment("TOUCH_CONTROLS") != ""):
+		var touch_controls := PortTouchControls.new()
+		touch_controls.pause_tapped.connect(pause_menu.toggle_pause)
+		touch_controls.item_tapped.connect(_use_reserve)
+		layer.add_child(touch_controls)
+	layer.add_child(pause_menu)
 	layer.add_child(wipe)
 	# Pantalla inferior de la DS debajo del juego (Tab la muestra u oculta).
 	bottom_layer = CanvasLayer.new()
