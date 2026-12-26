@@ -1,6 +1,7 @@
 #pragma once
 
 #include "guest_address_space.h"
+#include "guest_ptr32.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -48,6 +49,18 @@ public:
     const T *resolve(Address address, size_t count = 1,
                      guest::Access access = guest::Access::Read) const noexcept {
         return guest::resolve<T>(space_, address, count, access);
+    }
+
+    template <typename T>
+    T *resolve(const guest::GuestPtr32<T> &pointer, size_t count = 1,
+               guest::Access access = guest::Access::Read) noexcept {
+        return pointer.get(space_, count, access);
+    }
+
+    template <typename T>
+    const T *resolve(const guest::GuestPtr32<T> &pointer, size_t count = 1,
+                     guest::Access access = guest::Access::Read) const noexcept {
+        return pointer.get(space_, count, access);
     }
 
 private:
