@@ -42,3 +42,11 @@ The adapter is not yet bound to Godot's event callbacks, Android's audio callbac
 4. compiles the ARM64 GDExtension, including the AArch64 context-switch assembly.
 
 The build still exports the Godot prototype APK. It does not compile or link the original `i686-pc-cygwin` game core.
+
+## Phase 11 — Godot device bridge
+
+The Android GDExtension now exposes input/lifecycle and PCM queue methods on NsmbAndroidBridge. The AndroidRuntime autoload forwards the current Godot InputMap state to DS button bits each frame, translates lower-screen stylus touches into 256x192 DS coordinates, and clears input when the application loses focus. It can poll the latest native input frame.
+
+The PCM queue is also exposed as PCM16LE input and stereo PackedVector2Array output for a later AudioStreamGenerator pump. It remains empty until the original core produces samples.
+
+The DS frame is not yet consumed by the original core's services_frame(), and there is no audio producer/output pump. See ANDROID_PORT_STATUS.md for the precise readiness boundary.
