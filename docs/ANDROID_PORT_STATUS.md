@@ -87,7 +87,7 @@ See [ANDROID_DS_MEMORY_LAYOUT.md](ANDROID_DS_MEMORY_LAYOUT.md) for the source re
 
 ## Remaining implementation milestones
 
-1. Bind the source-backed DS region descriptors to live host buffers and resolve the addressable program/static-data and overlay lifetimes.
+1. Wire the new injectable DS memory bindings to the live hw_* buffers once the original core sources are ported; then resolve addressable program/static-data and overlay lifetimes.
 2. Add ABI layout checks for representative pointer-bearing original game structures and migrate guest pointers away from raw 32-bit casts.
 3. Replace the Windows x86 fiber switch, stack persistence, virtual-memory protection, and exception-driven state capture. Keep rewind/run-ahead disabled until a safe Android implementation exists.
 4. Port ROM/file access, durable save files, audio output, controller input, and application lifecycle handling to Android.
@@ -105,3 +105,16 @@ Do not mark the full Android port ready until the bridge reports a real core imp
 5. Record crashes and logcat output before beginning the Android native-core work.
 
 Do not label the Phase 1 artifact as a full Android port until the native-core phases and device tests are complete.
+
+
+## Phase 6: DS memory bindings and original game ABI probes
+
+Phase 6 adds a checked binding API that accepts the seven caller-owned host buffers corresponding to the source-backed DS memory catalog. It validates each source allocation size, maps the low-memory mirror and DS-visible main arena, and commits new bindings only after all regions validate. Host CI tests use isolated stand-in buffers; the Android bridge reports `live_game_memory_bound=false` because the original `sys_memory.cpp` and `sys_boot.cpp` objects are not linked into the diagnostic extension.
+
+The new `GuestPtr32<T>` and `GuestSpan32<T>` wrappers preserve 32-bit guest pointer fields and resolve them only through the checked address-space object.
+
+ABI probes compile the real SDK `OSThread` definitions from `thread_scheduler_2.h` for both i686 and Android ARM64:
+- The 32-bit reference layout is `OSThread=0xc0`, `OSThreadQueue=0x08`, and `OSThreadInfo=0x10`.
+- The ARM64 native-pointer layout is intentionally verified as larger, with pointer offsets shifted. That mismatch is expected and confirms these original structures must be migrated before the native core can safely run on ARM64.
+
+The build still does not compile or execute the complete native game. Win32 process/IPC, x86 fibers, Windows virtual-memory state capture, audio/input, ROM and overlay mapping, and the live game-core integration remain blockers. See [ANDROID_DS_MEMORY_BINDINGS_ABI.md](ANDROID_DS_MEMORY_BINDINGS_ABI.md) for the exact contracts and tests.
