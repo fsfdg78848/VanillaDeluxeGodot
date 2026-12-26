@@ -98,11 +98,11 @@ size_t MemoryBindings::region_count() const noexcept {
     return space_.region_count();
 }
 
-void *MemoryBindings::resolve_bytes(Address address, size_t size, guest::Access access) noexcept {
+void *MemoryBindings::resolve_bytes(guest::Address address, size_t size, guest::Access access) noexcept {
     return space_.resolve_bytes(address, size, access);
 }
 
-const void *MemoryBindings::resolve_bytes(Address address, size_t size,
+const void *MemoryBindings::resolve_bytes(guest::Address address, size_t size,
                                           guest::Access access) const noexcept {
     return space_.resolve_bytes(address, size, access);
 }
