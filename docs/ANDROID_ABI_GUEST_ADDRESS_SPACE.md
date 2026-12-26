@@ -67,3 +67,12 @@ The binding API is tested with stand-in buffers, including alias writes, boundar
 CI compiles the actual SDK thread definitions from `core/game/libs/autoload_2/include/thread_scheduler_2.h` for both i686 and ARM64. The reference probe checks the documented 32-bit sizes and offsets. The ARM64 probe confirms that the native-pointer structure is larger and its pointer fields move. This expected difference is a blocker to be migrated, not a claim of ABI compatibility.
 
 See [ANDROID_DS_MEMORY_BINDINGS_ABI.md](ANDROID_DS_MEMORY_BINDINGS_ABI.md) for details. The full game core remains unavailable in the Android bridge.
+
+
+## Phase 7 extension: fixed-width SDK scheduler memory mirrors
+
+`android_native/guest_thread_abi32.h` defines a separate guest-memory representation of `OSThreadQueue`, `OSMutexQueue`, `OSMutex`, `OSThread`, and `OSThreadInfo`. Guest data pointers and code addresses are stored as four-byte numeric values. The guest `OSThread32` is 0xc0 bytes with the same key offsets as the original i686 SDK structure, including SP at 0x38, LR at 0x3c, state at 0x64, thread queue at 0x78, mutex queue at 0x88, and destructor address at 0xb4.
+
+CI compares the fixed-width mirror against the checked-in SDK header under i686 and compiles the same mirror on Android ARM64. The ARM64 native SDK `OSThread` intentionally remains a different size. The bridge reports `native_scheduler_migrated=false`: the new type models guest bytes only and does not implement the host scheduler or context switching.
+
+See [ANDROID_GUEST_THREAD_ABI32.md](ANDROID_GUEST_THREAD_ABI32.md). The original x86 Windows fiber backend remains unported.
