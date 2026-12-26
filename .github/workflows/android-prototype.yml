@@ -73,6 +73,18 @@ jobs:
           export/android/android_sdk_path = "$ANDROID_HOME"
           EOF
 
+      - name: Prepare Android-only project scan
+        shell: bash
+        run: |
+          # This extension is an early-loaded Windows/NVIDIA Vulkan layer.
+          # It has no Linux or Android library; the Android build uses Godot's
+          # mobile Compatibility renderer and must not load the PC-only layer.
+          test -f scripts/core/gfx/nsmb_gfx.gdextension
+          mv scripts/core/gfx/nsmb_gfx.gdextension scripts/core/gfx/nsmb_gfx.gdextension.windows-only
+
+      - name: Start Android debug bridge
+        run: adb start-server
+
       - name: Import and validate Godot project
         run: godot --headless --editor --path . --quit
 
