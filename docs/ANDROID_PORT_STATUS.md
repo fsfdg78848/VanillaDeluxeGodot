@@ -135,3 +135,34 @@ The original `host_fiber.cpp` remains Windows/x86-specific (naked x86 assembly, 
 3. Replace Windows-only fiber snapshots and VirtualProtect/exception-based state capture.
 4. Bind the guest address catalog to the real hardware/game arrays and map executable code, ROM images, and overlay lifetimes.
 5. Port Android file/save, audio, input, and application lifecycle services, then compile and boot the actual game core.
+
+## Phase 8: native-width host fiber runtime foundation
+
+The Android-native bridge now contains a standalone host fiber runtime with a guarded stack and an architecture-specific context switch:
+- Android ARM64 saves/restores SP, x19-x30, d8-d15, FPCR, and FPSR.
+- Linux x86-64 provides the CI execution backend for the same context structure and fiber lifecycle.
+- The context is native-width and separate from the fixed 0xc0-byte guest `OSThread32` mirror.
+
+CI runs a three-resume/yield completion test on the Linux host and compiles the AArch64 assembly into the Android bridge.
+
+**Integration boundary:** this is not wired into `core/platform/sys_irq.cpp`. The original SDK scheduler still uses pointer-bearing `OSThread` objects and the PC `host_fiber.cpp`; the full DS thread dispatcher, guest stack/address translation, thread wakeups, and state restore are not migrated. The bridge continues to report `native_scheduler_migrated=false`.
+
+## Phase 9: pointer-free portable memory snapshot format
+
+A versioned `VDS2` snapshot format now serializes caller-supplied guest-region IDs, DS guest base addresses, byte lengths, checksums, and region bytes in explicit little-endian fields. It does not serialize host pointers, function pointers, native stack addresses, or allocator metadata.
+
+The reader validates the complete header, directory, region map, bounds, and checksums before it changes any destination bytes. CI tests round-trip restoration with reordered host buffers, reject overlapping guest ranges, and verify corrupt input does not partially modify memory.
+
+**Integration boundary:** the snapshot API currently accepts explicit caller-owned region buffers. The live `hw_*` arrays, ROM/overlay lifetime, guest thread stacks, scheduler state, graphics/audio state modules, and the existing Windows page-protection rewind engine are not yet connected. This is a portable format foundation, not a replacement for the complete save-state system.
+
+## Phase 10: Android input/audio/lifecycle adapter foundation
+
+The runtime adapter defines the original DS pad-bit positions (A/B/Select/Start/d-pad/L/R/X/Y), touch coordinates in the DS 256x192 range, microphone strength buckets, and a resume/pause gate that clears held inputs when the app is suspended. A bounded single-producer/single-consumer PCM sample ring is included for a future native audio callback.
+
+CI tests button-bit mapping, touch bounds, lifecycle input release, and audio queue wrap/full/empty behavior.
+
+**Integration boundary:** the adapter is not yet connected to Godot input events, Android audio output, application lifecycle callbacks, or `services_frame()` in the original game core. The complete Android device backends and live game loop remain future work.
+
+## Current readiness after Phase 10
+
+The Android APK remains the Godot prototype plus an ARM64 diagnostic GDExtension. Phases 8-10 add tested, separately compiled runtime foundations; they do not make the original eight-world native game core executable on Android. The bridge deliberately continues to report `game_core_ready=false` and `live_game_memory_bound=false`.
