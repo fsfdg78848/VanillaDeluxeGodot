@@ -12,18 +12,27 @@ enum class Access : uint8_t {
     Write,
 };
 
-// A 32-bit address-space table for the original DS program's numeric addresses.
-// Region storage remains owned by the caller; no host pointer is ever truncated.
+// Maps 32-bit DS numeric addresses to native-width host pointers.
+// Region storage and backing memory remain owned by the caller.
 class AddressSpace {
 public:
     static constexpr size_t kMaxRegions = 32;
 
     bool map(Address base, void *host, size_t size, bool writable) noexcept;
+
+    // Maps a larger guest window onto a smaller repeating backing store.
+    // Translations crossing a mirror boundary are rejected because they
+    // cannot be represented by one contiguous host pointer.
+    bool map_mirrored(Address base, void *host, size_t guest_size,
+                      size_t mirror_size, bool writable) noexcept;
+
     bool unmap(Address base, void *host) noexcept;
 
     void *resolve_bytes(Address address, size_t size, Access access = Access::Read) noexcept;
     const void *resolve_bytes(Address address, size_t size, Access access = Access::Read) const noexcept;
 
+    // Reverse mapping is intentionally unavailable for mirrored regions,
+    // because one host byte has multiple valid guest addresses.
     bool encode(const void *host, Address &address, size_t size = 1) const noexcept;
 
     size_t region_count() const noexcept { return count_; }
@@ -33,9 +42,14 @@ private:
     struct Region {
         Address base = 0;
         uint8_t *host = nullptr;
-        size_t size = 0;
+        size_t guest_size = 0;
+        size_t backing_size = 0;
         bool writable = false;
+        bool mirrored = false;
     };
+
+    bool map_region(Address base, void *host, size_t guest_size, size_t backing_size,
+                    bool writable, bool mirrored) noexcept;
 
     Region regions_[kMaxRegions]{};
     size_t count_ = 0;
