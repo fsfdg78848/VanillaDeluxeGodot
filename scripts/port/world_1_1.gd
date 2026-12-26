@@ -70,6 +70,36 @@ func _ready() -> void:
 	if not RomStore.is_ready():
 		get_tree().change_scene_to_file.call_deferred("res://scenes/port/rom_loader.tscn")
 		return
+
+	# Load saved HUD settings before the first frame so the initial viewport has the
+	# correct widescreen/DS dimensions instead of inheriting the old square startup size.
+	var port_game := get_node_or_null("/root/PortGame")
+	if port_game != null:
+		port_game._apply_hud()
+	var side_layout := show_bottom and side_panel
+	get_tree().root.content_scale_size = Vector2i(640, 216) if side_layout else (Vector2i(384, 408) if show_bottom else Vector2i(384, 216))
+
+	# Keep a visible loading frame while the ROM-derived level data is decoded.
+	var loading_layer := CanvasLayer.new()
+	loading_layer.layer = 100
+	var loading_root := Control.new()
+	loading_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	loading_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var loading_bg := ColorRect.new()
+	loading_bg.color = Color("#101827")
+	loading_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	loading_root.add_child(loading_bg)
+	var loading_label := Label.new()
+	loading_label.text = "Loading New Super Mario Bros. data…"
+	loading_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	loading_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	loading_label.custom_minimum_size = Vector2(360, 44)
+	loading_label.set_anchors_preset(Control.PRESET_CENTER)
+	loading_label.position = Vector2(-180, -22)
+	loading_root.add_child(loading_label)
+	loading_layer.add_child(loading_root)
+	add_child(loading_layer)
+	await get_tree().process_frame
 	await get_tree().process_frame
 	set_meta("map_flying_block", map_flying_block and not map_flying_block_used)
 	var builder := NsmbLevelBuilder.new(RomStore.get_file)
@@ -91,6 +121,7 @@ func _ready() -> void:
 		lives += 1
 		PortSound.se("SE_SYS_ONE_UP")
 		mega_meter.visible = false)
+	loading_layer.queue_free()
 
 
 ## Música de la zona. 1-1 y su sala están medidas; el resto se elige por tileset (provisional).
@@ -135,6 +166,7 @@ static var wii_hud := true
 static var side_panel := false
 var _wall: TextureRect
 var wide_hud: PortWideHud
+var _touch_controls: PortTouchControls
 
 
 func _place_bottom() -> void:
@@ -175,6 +207,8 @@ func _place_bottom() -> void:
 		bottom.position = Vector2((PortCamera.GAME_SIZE.x - 256.0) / 2.0, 0)
 		if _wall:
 			_wall.size = Vector2(PortCamera.GAME_SIZE.x, 192)
+	if is_instance_valid(_touch_controls):
+		_touch_controls.refresh_layout.call_deferred()
 
 
 func _use_reserve() -> void:
@@ -263,9 +297,9 @@ func _build_ui() -> void:
 	var touch_enabled := pg == null or pg.value("touch") != "Off"
 	if touch_enabled and (OS.has_feature("mobile") or OS.get_environment("TOUCH_CONTROLS") != ""):
 		var touch_controls := PortTouchControls.new()
+		_touch_controls = touch_controls
 		touch_controls.pause_tapped.connect(pause_menu.toggle_pause)
 		touch_controls.item_tapped.connect(_use_reserve)
-		layer.add_child(touch_controls)
 	layer.add_child(pause_menu)
 	layer.add_child(wipe)
 	# Pantalla inferior de la DS debajo del juego (Tab la muestra u oculta).
@@ -279,6 +313,10 @@ func _build_ui() -> void:
 	bottom_layer.add_child(bottom)
 	bottom.set_level_label(level)
 	_place_bottom()
+	if is_instance_valid(_touch_controls):
+		layer.add_child(_touch_controls)
+		layer.move_child(_touch_controls, layer.get_children().find(pause_menu))
+		_touch_controls.refresh_layout.call_deferred()
 	if entry >= 0:
 		wipe.closing = false
 		wipe.progress = 0.0
