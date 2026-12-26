@@ -54,3 +54,16 @@ CI builds and runs:
 The new model is still standalone. It is not wired into core/hw/hw.h, hw_ptr, sys_boot.cpp, sys_romdata.cpp, or sys_overlay.cpp. No game-core execution is claimed.
 
 The next integration work must map live backing buffers, identify the addressable program/static-data ranges and overlay lifetimes, and then add 32-bit guest-layout checks for pointer-bearing structures. Only after that can the original game source begin replacing raw DS pointer casts.
+
+
+## Phase 6 extension: injectable DS memory bindings and ABI probes
+
+`android_native/ds_memory_bindings.h/.cpp` accepts caller-owned host buffers for the seven source-backed regions and builds a checked guest mapping transactionally. Each supplied buffer must meet the allocation size observed in the original source. The low-memory mapping uses only the 0x8000 mirror period, and the main arena maps only its 0x24fe20-byte DS-visible interval even though the host array is 0x2afe20 bytes.
+
+The binding API is tested with stand-in buffers, including alias writes, boundary failures, exact end addresses, undersized/missing backings, and failed-rebind rollback. It is not yet attached to the live `hw_*` arrays; the Android bridge explicitly reports `live_game_memory_bound=false`.
+
+`GuestPtr32<T>` and `GuestSpan32<T>` provide four-byte guest pointer and eight-byte guest span storage. They require explicit resolution through the address-space mapping and do not convert guest addresses directly to native pointers.
+
+CI compiles the actual SDK thread definitions from `core/game/libs/autoload_2/include/thread_scheduler_2.h` for both i686 and ARM64. The reference probe checks the documented 32-bit sizes and offsets. The ARM64 probe confirms that the native-pointer structure is larger and its pointer fields move. This expected difference is a blocker to be migrated, not a claim of ABI compatibility.
+
+See [ANDROID_DS_MEMORY_BINDINGS_ABI.md](ANDROID_DS_MEMORY_BINDINGS_ABI.md) for details. The full game core remains unavailable in the Android bridge.
