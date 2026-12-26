@@ -34,19 +34,19 @@ public:
     bool is_bound() const noexcept;
     size_t region_count() const noexcept;
 
-    void *resolve_bytes(Address address, size_t size,
+    void *resolve_bytes(guest::Address address, size_t size,
                         guest::Access access = guest::Access::Read) noexcept;
-    const void *resolve_bytes(Address address, size_t size,
+    const void *resolve_bytes(guest::Address address, size_t size,
                               guest::Access access = guest::Access::Read) const noexcept;
 
     template <typename T>
-    T *resolve(Address address, size_t count = 1,
+    T *resolve(guest::Address address, size_t count = 1,
                guest::Access access = guest::Access::Read) noexcept {
         return guest::resolve<T>(space_, address, count, access);
     }
 
     template <typename T>
-    const T *resolve(Address address, size_t count = 1,
+    const T *resolve(guest::Address address, size_t count = 1,
                      guest::Access access = guest::Access::Read) const noexcept {
         return guest::resolve<T>(space_, address, count, access);
     }
