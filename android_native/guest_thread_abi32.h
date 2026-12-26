@@ -94,7 +94,7 @@ static_assert(sizeof(OSMutex32) == 0x18, "OSMutex32 must match the DS SDK layout
 static_assert(sizeof(OSThread32) == 0xc0, "OSThread32 must match the DS SDK layout");
 static_assert(sizeof(OSThreadInfo32) == 0x10, "OSThreadInfo32 must match the DS SDK layout");
 
-static_assert(__builtin___builtin_offsetof(OSThread32, sp) == 0x38, "OSThread32::sp offset changed");
+static_assert(__builtin_offsetof(OSThread32, sp) == 0x38, "OSThread32::sp offset changed");
 static_assert(__builtin_offsetof(OSThread32, lr) == 0x3c, "OSThread32::lr offset changed");
 static_assert(__builtin_offsetof(OSThread32, pc_plus4) == 0x40, "OSThread32::pc_plus4 offset changed");
 static_assert(__builtin_offsetof(OSThread32, sp_svc) == 0x44, "OSThread32::sp_svc offset changed");
