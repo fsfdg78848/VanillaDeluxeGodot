@@ -19,6 +19,7 @@ OUT = ROOT / "android_native" / "bin"
 SOURCES = [
     ROOT / "android_native" / "android_bridge.cpp",
     ROOT / "android_native" / "guest_address_space.cpp",
+    ROOT / "android_native" / "ds_memory_layout.cpp",
     EXT / "gd.cpp",
 ]
 INCLUDE = EXT
@@ -41,6 +42,7 @@ def build_shared(compiler: str, output: Path, extra: list[str]) -> None:
         "-fno-rtti",
         "-shared",
         f"-I{INCLUDE}",
+        f"-I{ROOT / 'android_native'}",
         *extra,
         *(str(source) for source in SOURCES),
         "-o",
@@ -54,6 +56,7 @@ def build_guest_address_tests(compiler: str) -> None:
     output.parent.mkdir(parents=True, exist_ok=True)
     test_source = ROOT / "android_native" / "tests" / "guest_address_space_tests.cpp"
     address_source = ROOT / "android_native" / "guest_address_space.cpp"
+    layout_source = ROOT / "android_native" / "ds_memory_layout.cpp"
     run([
         compiler,
         "-std=c++17",
@@ -64,6 +67,7 @@ def build_guest_address_tests(compiler: str) -> None:
         f"-I{ROOT / 'android_native'}",
         str(test_source),
         str(address_source),
+        str(layout_source),
         "-o",
         str(output),
     ])
