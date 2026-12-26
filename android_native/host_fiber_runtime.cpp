@@ -7,7 +7,7 @@
 #include <unistd.h>
 
 extern "C" void vd_fiber_bootstrap_entry();
-extern "C" void vd_fiber_bootstrap_c(vd::runtime::Fiber *fiber) noexcept;
+extern "C" [[noreturn]] void vd_fiber_bootstrap_c(vd::runtime::Fiber *fiber) noexcept;
 
 namespace vd::runtime {
 
