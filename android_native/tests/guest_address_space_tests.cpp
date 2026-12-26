@@ -1,3 +1,4 @@
+#include "ds_memory_bindings.h"
 #include "ds_memory_layout.h"
 #include "guest_address_space.h"
 
@@ -12,6 +13,10 @@ int main() {
         std::fputs("DS memory-layout tests failed\n", stderr);
         return 2;
     }
-    std::puts("guest address-space and DS memory-layout tests passed");
+    if (!vd::ds::bindings_self_test()) {
+        std::fputs("DS memory-binding tests failed\n", stderr);
+        return 3;
+    }
+    std::puts("guest address-space, DS layout, and DS memory-binding tests passed");
     return 0;
 }
