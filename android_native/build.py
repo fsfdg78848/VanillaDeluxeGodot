@@ -116,13 +116,17 @@ def build_linux_host() -> None:
 
 
 def find_ndk() -> Path:
-    candidates = [
-        os.environ.get("ANDROID_NDK_ROOT"),
-        os.environ.get("ANDROID_NDK_HOME"),
-    ]
+    # Prefer the exact NDK version installed by android-prototype.yml. GitHub's
+    # runner may also expose ANDROID_NDK_HOME pointing at an older side-by-side
+    # NDK; using that first makes the build silently ignore the pinned version.
+    candidates = []
     android_home = os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT")
     if android_home:
         candidates.append(str(Path(android_home) / "ndk" / "29.0.14206865"))
+    candidates.extend([
+        os.environ.get("ANDROID_NDK_ROOT"),
+        os.environ.get("ANDROID_NDK_HOME"),
+    ])
 
     for candidate in candidates:
         if candidate and (Path(candidate) / "toolchains" / "llvm").is_dir():
