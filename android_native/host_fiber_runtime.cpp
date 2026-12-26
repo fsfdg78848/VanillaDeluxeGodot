@@ -66,6 +66,8 @@ bool Fiber::create(Entry entry, void *argument, size_t stack_bytes) noexcept {
     *initial_sp = reinterpret_cast<uintptr_t>(&vd_fiber_bootstrap_entry);
     context_.sp = reinterpret_cast<uintptr_t>(initial_sp);
     context_.gpr[2] = reinterpret_cast<uintptr_t>(this); // r12 is callee-saved.
+    // Default x86-64 MXCSR and x87 control word for the first entry.
+    context_.fpcr = 0x0000037f00001f80ull;
 #elif defined(__aarch64__)
     context_.sp = top;
     context_.gpr[0] = reinterpret_cast<uintptr_t>(this); // x19 is restored by the trampoline.
