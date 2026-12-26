@@ -55,6 +55,21 @@ checks = [
         "kButtonA = 1u << 0",
     ),
     (
+        "Godot bridge exposes lifecycle and input methods",
+        "android_native/android_bridge.cpp",
+        '"sample_input"',
+    ),
+    (
+        "Godot autoload forwards InputMap to the native DS adapter",
+        "scripts/port/android_runtime.gd",
+        "Input.is_action_pressed(action)",
+    ),
+    (
+        "Android runtime is registered as a project autoload",
+        "project.godot",
+        'AndroidRuntime="*res://scripts/port/android_runtime.gd"',
+    ),
+    (
         "Android bridge correctly reports that the original game is not ready",
         "android_native/android_bridge.cpp",
         '"game_core_ready", gd::Var::boolean(false)',
