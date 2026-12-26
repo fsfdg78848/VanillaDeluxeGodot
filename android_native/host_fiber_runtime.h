@@ -22,7 +22,7 @@ static_assert(offsetof(FiberContext, fpcr) == 168, "fiber FP control offset chan
 static_assert(offsetof(FiberContext, fpsr) == 176, "fiber FP status offset changed");
 static_assert(sizeof(FiberContext) == 192, "fiber context size changed");
 
-void fiber_context_switch(FiberContext *from, const FiberContext *to) noexcept;
+extern "C" void fiber_context_switch(FiberContext *from, const FiberContext *to) noexcept;
 
 class Fiber {
 public:
