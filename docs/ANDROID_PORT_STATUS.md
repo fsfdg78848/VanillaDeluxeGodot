@@ -27,6 +27,52 @@ An Android export preset cannot make those binaries run on ARM64. The complete n
 - CI: GitHub Actions exports a debug APK and uploads it as an artifact
 - ROM handling: use the app's existing picker and local cache; the workflow never needs or receives a ROM
 
+# Android native-core architecture audit
+
+## Phase 3: ARM64 GDExtension bridge bring-up
+
+This phase adds the first Android ARM64 native library to the project. It is a **bridge and ABI diagnostic probe**, not the original game core.
+
+Files:
+
+- `android_native/android_bridge.cpp`: registers `NsmbAndroidBridge` with Godot and reports the native platform, pointer width, original game ABI, and remaining blockers.
+- `android_native/nsmb_android_bridge.gdextension`: selects a Linux x86-64 library for the Linux CI editor scan and an Android ARM64 library for the debug APK.
+- `android_native/build.py`: builds the Linux editor-load library and the Android ARM64 shared library with the NDK.
+- `tools/check_android_native_readiness.py`: guards the known architecture blockers so this probe cannot silently be mistaken for a working game core.
+
+The extension uses Godot's `android.debug.arm64` feature tags for the debug ARM64 library. The APK ABI directory remains `arm64-v8a`. See the [Godot 4.8 GDExtension file reference](https://docs.godotengine.org/en/4.8/engine_details/engine_api/gdextension/gdextension_file.html) for the platform and architecture tags.
+
+## Why the full core is not linked yet
+
+The existing build is more than a Windows wrapper around portable game code:
+
+1. `core/build.py` compiles the original game sources with `GAME_TARGET = "i686-pc-cygwin"`. That is a 32-bit x86 game ABI, not ARM64.
+2. `core/ext/link_win.cpp` uses Win32 process creation, shared file mappings, events, and process handles to launch and communicate with a separate game process.
+3. `core/platform/host_fiber.cpp` switches game stacks with x86 naked assembly and stores stack/function/argument addresses in 32-bit fields.
+4. `core/platform/state.cpp` relies on Windows page-protection changes, access-violation handlers, and SSE2 page copies to capture state.
+5. The existing audio and controller backends include Windows-specific APIs (`snd_out_win.cpp`, `usb_win.cpp`).
+
+A 64-bit Android GDExtension cannot load the existing 32-bit Windows executable or Windows DLL. Merely compiling replacements for `link_win.cpp` would not fix the game ABI, stack switching, memory/state model, or hardware backends.
+
+## What this phase proves
+
+- The project can build a separate native GDExtension shared library for `arm64-v8a` with the configured Android NDK.
+- Godot's Android export can package that library alongside the GDScript prototype.
+- The native bridge can register a Godot class and return diagnostics through the GDExtension interface.
+- `CoreNative.why()` can distinguish “bridge loaded, game core not ported” from “bridge failed to load”.
+
+It does **not** prove that the original DS game C++ sources compile for ARM64, run on Android, or expose the original `NsmbCore` class.
+
+## Next implementation milestones
+
+1. **Game ABI and memory model:** choose and validate an ARM64 representation for the original game's 32-bit address assumptions, overlay layout, function pointers, and pointer-bearing save/state data. This is the gating item.
+2. **Threading and memory services:** replace the Windows x86 fiber switch, stack persistence, virtual-memory protection, and exception-driven state capture. Keep rewind/run-ahead disabled until a safe Android implementation exists.
+3. **System I/O:** port ROM/file access, durable save files, audio output, controller/USB input, and application lifecycle handling to Android.
+4. **Core integration:** compile the actual game and hardware sources into the Android native library, add ROM boot/step/frame/audio methods, and test them against the existing GDScript prototype.
+5. **Feature parity and profiling:** only then enable the world map, all worlds, Deluxe graphics, multiplayer, and other native-core features.
+
+Do not mark the full Android port ready until the bridge reports a real core implementation and device testing confirms it.
+
 ## Test checklist on a real Android device
 
 1. Install the debug APK and confirm it starts without a missing-library error.
