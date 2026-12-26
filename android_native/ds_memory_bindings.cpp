@@ -153,12 +153,8 @@ bool bindings_self_test() noexcept {
 
     // A guest pointer field remains 32-bit even on a 64-bit host.
     guest::GuestPtr32<uint32_t> guest_word{0x021901e0u};
-    uint32_t *through_guest_ptr = guest_word.get(*reinterpret_cast<guest::AddressSpace *>(nullptr));
-    (void) through_guest_ptr;
-
-    // Test the wrapper with its underlying address space directly in the
-    // dedicated guest-pointer test below. MemoryBindings intentionally keeps
-    // the mutable mapper private.
+    uint32_t *through_guest_ptr = bindings.resolve(guest_word, 1, guest::Access::Write);
+    if (through_guest_ptr != main_word) return false;
 
     // Failed rebinding must not discard the previous valid mapping.
     HostBackings incomplete = backings;
