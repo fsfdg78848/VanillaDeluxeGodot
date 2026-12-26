@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - android/phase-1-godot-export
+      - android/phase-2-touch-controls
     paths:
       - "project.godot"
       - "export_presets.cfg"
