@@ -1,7 +1,6 @@
 #if defined(__aarch64__)
     .text
     .align 2
-    .global vd::runtime::fiber_context_switch
     .global fiber_context_switch
     .type fiber_context_switch, %function
 fiber_context_switch:
