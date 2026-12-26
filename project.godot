@@ -24,10 +24,10 @@ PortGame="*res://scripts/port/game.gd"
 [display]
 
 window/size/viewport_width=384
-window/size/viewport_height=408
+window/size/viewport_height=216
 window/handheld/orientation="sensor_landscape"
 window/size/window_width_override=768
-window/size/window_height_override=816
+window/size/window_height_override=432
 window/stretch/mode="viewport"
 window/stretch/aspect="keep"
 window/stretch/scale_mode="integer"
