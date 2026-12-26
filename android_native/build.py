@@ -24,6 +24,10 @@ SOURCES = [
     ANDROID_NATIVE / "guest_address_space.cpp",
     ANDROID_NATIVE / "ds_memory_layout.cpp",
     ANDROID_NATIVE / "ds_memory_bindings.cpp",
+    ANDROID_NATIVE / "host_fiber_runtime.cpp",
+    ANDROID_NATIVE / "host_fiber_context.S",
+    ANDROID_NATIVE / "portable_state_snapshot.cpp",
+    ANDROID_NATIVE / "android_runtime_adapter.cpp",
     EXT / "gd.cpp",
 ]
 
@@ -103,6 +107,29 @@ def build_guest_address_tests(compiler: str) -> None:
     ])
     subprocess.run([str(output)], cwd=ROOT, check=True)
     build_abi_probes()
+    build_phase8_10_tests(compiler)
+
+
+def build_phase8_10_tests(compiler: str) -> None:
+    output = OUT / "host-tests" / "phase8_10_runtime_tests"
+    test_source = ANDROID_NATIVE / "tests" / "phase8_10_runtime_tests.cpp"
+    run([
+        compiler,
+        "-std=c++17",
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        *include_flags(),
+        str(test_source),
+        str(ANDROID_NATIVE / "host_fiber_runtime.cpp"),
+        str(ANDROID_NATIVE / "host_fiber_context.S"),
+        str(ANDROID_NATIVE / "portable_state_snapshot.cpp"),
+        str(ANDROID_NATIVE / "android_runtime_adapter.cpp"),
+        "-o",
+        str(output),
+    ])
+    subprocess.run([str(output)], cwd=ROOT, check=True)
 
 
 def build_linux_host() -> None:
