@@ -3,6 +3,7 @@
 #include "ds_memory_layout.h"
 #include "ds_memory_bindings.h"
 #include "guest_ptr32.h"
+#include "guest_thread_abi32.h"
 #include "thread_scheduler_2.h"
 
 #include <stdint.h>
@@ -48,6 +49,15 @@ void get_diagnostics(void *, const void *const *, gd::Var &ret) {
     result.set("guest_pointer_wrapper_bytes",
                gd::Var::integer(static_cast<int64_t>(sizeof(vd::guest::GuestPtr32<uint8_t>))));
     result.set("game_osthread_32bit_reference_bytes", gd::Var::integer(0xc0));
+    result.set("guest_osthread_abi32_bytes", gd::Var::integer(
+        static_cast<int64_t>(sizeof(vd::guest::abi32::OSThread32))));
+    result.set("guest_osthread_abi32_self_test", gd::Var::boolean(
+        sizeof(vd::guest::abi32::OSThread32) == 0xc0 &&
+        sizeof(vd::guest::abi32::OSThreadInfo32) == 0x10));
+    result.set("guest_thread_abi32_scope", gd::Var::text(
+        "fixed-width guest-memory mirror only; not a live host scheduler object"
+    ));
+    result.set("native_scheduler_migrated", gd::Var::boolean(false));
     result.set("game_osthread_arm64_native_bytes",
                gd::Var::integer(static_cast<int64_t>(sizeof(OSThread))));
     result.set("game_osthread_matches_32bit_abi",
@@ -67,7 +77,8 @@ void get_diagnostics(void *, const void *const *, gd::Var &ret) {
     gd::List blockers;
     blockers.add(gd::Var::text("The game source build still targets i686-pc-cygwin."));
     blockers.add(gd::Var::text("DS memory bindings are tested with stand-in buffers; live hw_* arrays are not linked into this bridge."));
-    blockers.add(gd::Var::text("OSThread is 0xc0 bytes in the 32-bit reference ABI but has a different ARM64 native-pointer layout; raw pointer-bearing game structures still need migration."));
+    blockers.add(gd::Var::text("A fixed 0xc0-byte Guest OSThread mirror now exists, but the original scheduler still uses native pointer-bearing OSThread objects and has not been migrated."));
+    blockers.add(gd::Var::text("host_fiber.cpp still depends on x86 naked assembly, Windows FS/TIB state, and VirtualAlloc/VirtualFree; Android ARM64 stack switching is not implemented."));
     blockers.add(gd::Var::text("ROM file offsets and dynamically loaded overlay data are not yet represented as guest mappings."));
     blockers.add(gd::Var::text("The current core launcher and IPC use Win32 process, mapping, and event APIs."));
     blockers.add(gd::Var::text("The game host still uses x86 stack switching and Windows virtual-memory fault handling."));
