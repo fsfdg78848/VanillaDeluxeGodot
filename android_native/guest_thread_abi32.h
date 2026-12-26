@@ -5,9 +5,8 @@
 // objects and must never be cast to the SDK's pointer-bearing structs.
 #include "guest_ptr32.h"
 
-#include <cstddef>
-#include <cstdint>
-#include <type_traits>
+#include <stddef.h>
+#include <stdint.h>
 
 namespace vd::guest::abi32 {
 
@@ -99,7 +98,7 @@ static_assert(offsetof(OSThread32, queue) == 0x78, "OSThread32::queue offset cha
 static_assert(offsetof(OSThread32, mutex_queue) == 0x88, "OSThread32::mutex_queue offset changed");
 static_assert(offsetof(OSThread32, join_queue) == 0x9c, "OSThread32::join_queue offset changed");
 static_assert(offsetof(OSThread32, destructor) == 0xb4, "OSThread32::destructor offset changed");
-static_assert(std::is_standard_layout<OSThread32>::value, "OSThread32 must have a stable C-like layout");
-static_assert(std::is_trivially_copyable<OSThread32>::value, "OSThread32 must be serializable as guest bytes");
+static_assert(__is_standard_layout(OSThread32), "OSThread32 must have a stable C-like layout");
+static_assert(__is_trivially_copyable(OSThread32), "OSThread32 must be serializable as guest bytes");
 
 } // namespace vd::guest::abi32
