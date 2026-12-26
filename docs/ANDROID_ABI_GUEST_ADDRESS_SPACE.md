@@ -15,12 +15,13 @@ This phase establishes a checked mapping primitive for the original game's 32-bi
 
 1. Guest addresses are always explicit `uint32_t` values.
 2. Host pointers stay native-width; no pointer is narrowed to a 32-bit integer.
-3. Each mapped guest region is non-empty, non-null, and fully contained in the 32-bit address range.
+3. Each mapped guest region has non-empty caller-owned host storage and is fully contained in the 32-bit address range. Guest base address zero is allowed only when explicitly mapped (the DS low-memory window can use it).
 4. Guest ranges cannot overlap.
 5. Translations must fit entirely inside one region.
 6. Write translations are rejected for read-only regions.
-7. Typed translations check host alignment and multiplication overflow.
-8. Region memory remains owned by the caller; the address-space table does not allocate or free it.
+7. Reverse mapping returns a separate success flag so guest address zero is not confused with failure.
+8. Typed translations check host alignment and multiplication overflow.
+9. Region memory remains owned by the caller; the address-space table does not allocate or free it.
 
 ### CI validation
 
