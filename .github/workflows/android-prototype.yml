@@ -18,6 +18,7 @@ on:
       - "core/ext/**"
       - "core/platform/**"
       - "tools/check_android_native_readiness.py"
+      - "tools/audit_guest_address_assumptions.py"
       - "docs/ANDROID_PORT_STATUS.md"
       - ".github/workflows/android-prototype.yml"
   pull_request:
@@ -67,10 +68,11 @@ jobs:
             "ndk;29.0.14206865" \
             "cmake;3.22.1"
 
-      - name: Build Linux editor and Android ARM64 GDExtension bridge
+      - name: Build native bridges and run guest address-space tests
         run: |
           python android_native/build.py --all
           python tools/check_android_native_readiness.py
+          python tools/audit_guest_address_assumptions.py
 
       - name: Set up Godot 4.8 and export templates
         uses: chickensoft-games/setup-godot@v2
