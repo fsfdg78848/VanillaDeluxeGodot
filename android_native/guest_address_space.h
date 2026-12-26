@@ -24,7 +24,7 @@ public:
     void *resolve_bytes(Address address, size_t size, Access access = Access::Read) noexcept;
     const void *resolve_bytes(Address address, size_t size, Access access = Access::Read) const noexcept;
 
-    Address encode(const void *host, size_t size = 1) const noexcept;
+    bool encode(const void *host, Address &address, size_t size = 1) const noexcept;
 
     size_t region_count() const noexcept { return count_; }
     void clear() noexcept { count_ = 0; }
