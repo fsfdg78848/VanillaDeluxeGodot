@@ -8,6 +8,7 @@ on:
       - android/phase-2-touch-controls
       - android/phase-3-arm64-bridge
       - android/phase-4-guest-address-space
+      - android/phase-5-ds-memory-layout
     paths:
       - "project.godot"
       - "export_presets.cfg"
@@ -21,6 +22,8 @@ on:
       - "tools/check_android_native_readiness.py"
       - "tools/audit_guest_address_assumptions.py"
       - "docs/ANDROID_PORT_STATUS.md"
+      - "docs/ANDROID_ABI_GUEST_ADDRESS_SPACE.md"
+      - "docs/ANDROID_DS_MEMORY_LAYOUT.md"
       - ".github/workflows/android-prototype.yml"
   pull_request:
     branches:
@@ -37,7 +40,9 @@ on:
       - "core/platform/**"
       - "tools/check_android_native_readiness.py"
       - "tools/audit_guest_address_assumptions.py"
+      - "docs/ANDROID_PORT_STATUS.md"
       - "docs/ANDROID_ABI_GUEST_ADDRESS_SPACE.md"
+      - "docs/ANDROID_DS_MEMORY_LAYOUT.md"
       - ".github/workflows/android-prototype.yml"
 
 permissions:
@@ -71,7 +76,7 @@ jobs:
             "ndk;29.0.14206865" \
             "cmake;3.22.1"
 
-      - name: Build native bridges and run guest address-space tests
+      - name: Build native bridges and run address/memory-layout tests
         run: |
           python android_native/build.py --all
           python tools/check_android_native_readiness.py
