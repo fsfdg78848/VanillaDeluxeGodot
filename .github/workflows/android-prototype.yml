@@ -6,11 +6,19 @@ on:
     branches:
       - android/phase-1-godot-export
       - android/phase-2-touch-controls
+      - android/phase-3-arm64-bridge
     paths:
       - "project.godot"
       - "export_presets.cfg"
       - "scenes/port/**"
       - "scripts/port/**"
+      - "scripts/core/core_native.gd"
+      - "android_native/**"
+      - "core/build.py"
+      - "core/ext/**"
+      - "core/platform/**"
+      - "tools/check_android_native_readiness.py"
+      - "docs/ANDROID_PORT_STATUS.md"
       - ".github/workflows/android-prototype.yml"
   pull_request:
     branches:
@@ -20,6 +28,12 @@ on:
       - "export_presets.cfg"
       - "scenes/port/**"
       - "scripts/port/**"
+      - "scripts/core/core_native.gd"
+      - "android_native/**"
+      - "core/build.py"
+      - "core/ext/**"
+      - "core/platform/**"
+      - "tools/check_android_native_readiness.py"
       - ".github/workflows/android-prototype.yml"
 
 permissions:
@@ -52,6 +66,11 @@ jobs:
             "platforms;android-36" \
             "ndk;29.0.14206865" \
             "cmake;3.22.1"
+
+      - name: Build Linux editor and Android ARM64 GDExtension bridge
+        run: |
+          python android_native/build.py --all
+          python tools/check_android_native_readiness.py
 
       - name: Set up Godot 4.8 and export templates
         uses: chickensoft-games/setup-godot@v2
@@ -94,7 +113,26 @@ jobs:
           mkdir -p build/android
           godot --headless --path . --export-debug "Android Prototype" build/android/VanillaDeluxe-Android-Prototype.apk
           test -s build/android/VanillaDeluxe-Android-Prototype.apk
-          unzip -Z1 build/android/VanillaDeluxe-Android-Prototype.apk | grep -q '^lib/arm64-v8a/.*\.so$'
+          unzip -Z1 build/android/VanillaDeluxe-Android-Prototype.apk | grep -q '^lib/arm64-v8a/.*\.so
+
+      - name: Upload prototype APK
+        uses: actions/upload-artifact@v6
+        with:
+          name: VanillaDeluxe-Android-Prototype-APK
+          path: build/android/VanillaDeluxe-Android-Prototype.apk
+          if-no-files-found: error
+          retention-days: 14
+
+          unzip -Z1 build/android/VanillaDeluxe-Android-Prototype.apk | grep -q '^lib/arm64-v8a/libnsmb_android_bridge.so
+
+      - name: Upload prototype APK
+        uses: actions/upload-artifact@v6
+        with:
+          name: VanillaDeluxe-Android-Prototype-APK
+          path: build/android/VanillaDeluxe-Android-Prototype.apk
+          if-no-files-found: error
+          retention-days: 14
+
 
       - name: Upload prototype APK
         uses: actions/upload-artifact@v6
