@@ -9,6 +9,7 @@ on:
       - android/phase-3-arm64-bridge
       - android/phase-4-guest-address-space
       - android/phase-5-ds-memory-layout
+      - android/phase-6-memory-bindings-abi
     paths:
       - "project.godot"
       - "export_presets.cfg"
@@ -19,6 +20,8 @@ on:
       - "core/build.py"
       - "core/ext/**"
       - "core/platform/**"
+      - "core/game/include/**"
+      - "core/game/libs/autoload_2/include/**"
       - "tools/check_android_native_readiness.py"
       - "tools/audit_guest_address_assumptions.py"
       - "docs/ANDROID_PORT_STATUS.md"
