@@ -35,7 +35,7 @@ func _read_settings() -> void:
 	var pg := get_node_or_null("/root/PortGame")
 	if pg == null:
 		return
-	var opacity_text := pg.value("touch_opacity").trim_suffix("%")
+	var opacity_text: String = str(pg.value("touch_opacity")).trim_suffix("%")
 	if opacity_text.is_valid_float():
 		_opacity = clampf(float(opacity_text) / 100.0, 0.3, 0.9)
 	match pg.value("touch_size"):
