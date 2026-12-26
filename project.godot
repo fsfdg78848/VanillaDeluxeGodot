@@ -20,6 +20,7 @@ config/project_settings_override="user://graphics.cfg"
 
 RomStore="*res://scripts/port/rom_store.gd"
 PortGame="*res://scripts/port/game.gd"
+AndroidRuntime="*res://scripts/port/android_runtime.gd"
 
 [display]
 
