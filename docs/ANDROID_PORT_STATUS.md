@@ -118,3 +118,20 @@ ABI probes compile the real SDK `OSThread` definitions from `thread_scheduler_2.
 - The ARM64 native-pointer layout is intentionally verified as larger, with pointer offsets shifted. That mismatch is expected and confirms these original structures must be migrated before the native core can safely run on ARM64.
 
 The build still does not compile or execute the complete native game. Win32 process/IPC, x86 fibers, Windows virtual-memory state capture, audio/input, ROM and overlay mapping, and the live game-core integration remain blockers. See [ANDROID_DS_MEMORY_BINDINGS_ABI.md](ANDROID_DS_MEMORY_BINDINGS_ABI.md) for the exact contracts and tests.
+
+
+## Phase 7: fixed-width guest thread ABI mirror
+
+Phase 7 adds `android_native/guest_thread_abi32.h`, a freestanding set of fixed-width guest scheduler structures based on the original SDK `thread_scheduler_2.h`. The guest `OSThread32` remains exactly 0xc0 bytes on both i686 and ARM64; its key pointer and callback fields remain four-byte numeric guest addresses. CI compares its offsets with the original SDK structure under i686 and separately confirms that the ARM64 native SDK structure has a different layout.
+
+The diagnostic bridge now reports the guest thread mirror size and `native_scheduler_migrated=false`. The mirror is only a memory-layout representation: it is not a native scheduler, does not dispatch guest function addresses, and does not perform context switches.
+
+The original `host_fiber.cpp` remains Windows/x86-specific (naked x86 assembly, Windows FS/TIB state, VirtualAlloc/VirtualFree). Android ARM64 stack switching, thread scheduling, and portable state snapshots remain future work. See [ANDROID_GUEST_THREAD_ABI32.md](ANDROID_GUEST_THREAD_ABI32.md).
+
+### Remaining milestones
+
+1. Add a distinct ARM64 host-thread object and guest-to-host link/stack/code-address translation.
+2. Implement and test Android ARM64 context switching, wakeups, and thread teardown.
+3. Replace Windows-only fiber snapshots and VirtualProtect/exception-based state capture.
+4. Bind the guest address catalog to the real hardware/game arrays and map executable code, ROM images, and overlay lifetimes.
+5. Port Android file/save, audio, input, and application lifecycle services, then compile and boot the actual game core.
