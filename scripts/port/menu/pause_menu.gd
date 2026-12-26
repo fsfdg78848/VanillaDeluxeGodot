@@ -25,10 +25,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_t += delta
 	if Input.is_action_just_pressed("pause"):
-		if get_tree().paused and visible:
-			_close()
-		elif not get_tree().paused:
-			_open()
+		toggle_pause()
 		return
 	if not visible:
 		return
@@ -44,6 +41,13 @@ func _process(delta: float) -> void:
 		_close()
 	if _view:
 		_view.modulate = Color(1, 1, 1, 1)
+
+
+func toggle_pause() -> void:
+	if get_tree().paused:
+		_close()
+	else:
+		_open()
 
 
 func _open() -> void:
