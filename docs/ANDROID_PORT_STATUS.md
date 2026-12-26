@@ -166,3 +166,16 @@ CI tests button-bit mapping, touch bounds, lifecycle input release, and audio qu
 ## Current readiness after Phase 10
 
 The Android APK remains the Godot prototype plus an ARM64 diagnostic GDExtension. Phases 8-10 add tested, separately compiled runtime foundations; they do not make the original eight-world native game core executable on Android. The bridge deliberately continues to report `game_core_ready=false` and `live_game_memory_bound=false`.
+
+## Phase 11: Godot device bridge
+
+Phase 11 connects the previously isolated Phase 10 adapter to the Android GDExtension and Godot project:
+- NsmbAndroidBridge now exposes set_resumed, set_button_mask, set_button, set_touch, clear_touch, and sample_input.
+- AndroidRuntime is registered as an autoload. On Android it instantiates the native bridge, forwards Godot InputMap actions to the DS A/B/Select/Start/d-pad/X/Y bit positions, and reads back the sampled DS input frame.
+- When the DS lower screen is visible, Android screen touches inside its 256x192 rectangle are translated to DS stylus coordinates. Touches outside that rectangle do not create stylus presses.
+- Application focus-out sends a neutral lifecycle state to the adapter; focus-in resumes it and re-synchronizes the held buttons.
+- The PCM16LE queue is exposed as push_pcm16le(PackedByteArray) and pop_pcm_stereo(max_frames), returning duplicated stereo float frames suitable for a Godot audio stream pump.
+
+CI validates GDScript parsing, native bridge compilation for Android ARM64, and the Phase 8-10 runtime tests. The input adapter is now connected to Godot's input/lifecycle events and its native sample API can be polled.
+
+**Integration boundary:** the eight-world native game core still does not call AndroidRuntime.input_frame(); DS input frames are not yet consumed by services_frame(). The PCM queue has no game-core producer and no active Android audio output pump yet. This phase therefore verifies the Godot-to-native device API, not original-game execution or audible native-core sound.
