@@ -11,6 +11,7 @@ on:
       - android/phase-5-ds-memory-layout
       - android/phase-6-memory-bindings-abi
       - android/phase-7-guest-thread-abi
+      - android/phase-10-runtime-bridge
     paths:
       - "project.godot"
       - "export_presets.cfg"
