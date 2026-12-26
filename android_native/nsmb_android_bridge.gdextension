@@ -1,0 +1,8 @@
+[configuration]
+entry_symbol = "nsmb_android_bridge_init"
+compatibility_minimum = "4.8"
+reloadable = false
+
+[libraries]
+linux.debug.x86_64 = "res://android_native/bin/linux.x86_64/libnsmb_android_bridge.so"
+android.debug.arm64 = "res://android_native/bin/android.arm64/libnsmb_android_bridge.so"
