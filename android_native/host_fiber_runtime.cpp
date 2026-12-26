@@ -6,12 +6,10 @@
 #include <sys/mman.h>
 #include <unistd.h>
 
-namespace vd::runtime {
-
-namespace {
 extern "C" void vd_fiber_bootstrap_entry();
-extern "C" void vd_fiber_bootstrap_c(Fiber *fiber) noexcept;
-}
+extern "C" void vd_fiber_bootstrap_c(vd::runtime::Fiber *fiber) noexcept;
+
+namespace vd::runtime {
 
 Fiber *Fiber::active_ = nullptr;
 
