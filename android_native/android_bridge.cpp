@@ -61,13 +61,13 @@ const gd::ClassDef CLASS = {
     1,
 };
 
-void initialize(GDExtensionInitializationLevel level) {
+void initialize(void *, GDExtensionInitializationLevel level) {
     if (level == GDEXTENSION_INITIALIZATION_SCENE) {
         gd::add_class(CLASS);
     }
 }
 
-void deinitialize(GDExtensionInitializationLevel level) {
+void deinitialize(void *, GDExtensionInitializationLevel level) {
     if (level == GDEXTENSION_INITIALIZATION_SCENE) {
         gd::remove_class(CLASS);
     }
