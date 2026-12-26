@@ -7,6 +7,7 @@ on:
       - android/phase-1-godot-export
       - android/phase-2-touch-controls
       - android/phase-3-arm64-bridge
+      - android/phase-4-guest-address-space
     paths:
       - "project.godot"
       - "export_presets.cfg"
@@ -35,6 +36,8 @@ on:
       - "core/ext/**"
       - "core/platform/**"
       - "tools/check_android_native_readiness.py"
+      - "tools/audit_guest_address_assumptions.py"
+      - "docs/ANDROID_ABI_GUEST_ADDRESS_SPACE.md"
       - ".github/workflows/android-prototype.yml"
 
 permissions:
