@@ -10,6 +10,7 @@ on:
       - android/phase-4-guest-address-space
       - android/phase-5-ds-memory-layout
       - android/phase-6-memory-bindings-abi
+      - android/phase-7-guest-thread-abi
     paths:
       - "project.godot"
       - "export_presets.cfg"
@@ -27,6 +28,7 @@ on:
       - "docs/ANDROID_PORT_STATUS.md"
       - "docs/ANDROID_ABI_GUEST_ADDRESS_SPACE.md"
       - "docs/ANDROID_DS_MEMORY_LAYOUT.md"
+      - "docs/ANDROID_GUEST_THREAD_ABI32.md"
       - ".github/workflows/android-prototype.yml"
   pull_request:
     branches:
