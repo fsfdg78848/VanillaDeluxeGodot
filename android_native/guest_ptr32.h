@@ -2,8 +2,7 @@
 
 #include "guest_address_space.h"
 
-#include <cstdint>
-#include <type_traits>
+#include <stdint.h>
 
 namespace vd::guest {
 
@@ -49,7 +48,7 @@ static_assert(sizeof(GuestSpan32<uint8_t>) == 2 * sizeof(uint32_t),
               "guest span storage must remain two 32-bit fields");
 static_assert(sizeof(GuestCodePtr32) == sizeof(uint32_t),
               "guest code addresses must remain exactly 32-bit");
-static_assert(std::is_trivially_copyable<GuestPtr32<uint8_t>>::value,
+static_assert(__is_trivially_copyable(GuestPtr32<uint8_t>),
               "guest pointer wrappers must be serializable POD values");
 
 } // namespace vd::guest
