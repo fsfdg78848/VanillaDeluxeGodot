@@ -18,6 +18,7 @@ EXT = ROOT / "core" / "ext"
 OUT = ROOT / "android_native" / "bin"
 SOURCES = [
     ROOT / "android_native" / "android_bridge.cpp",
+    ROOT / "android_native" / "guest_address_space.cpp",
     EXT / "gd.cpp",
 ]
 INCLUDE = EXT
@@ -48,10 +49,32 @@ def build_shared(compiler: str, output: Path, extra: list[str]) -> None:
     run(command)
 
 
+def build_guest_address_tests(compiler: str) -> None:
+    output = OUT / "host-tests" / "guest_address_space_tests"
+    output.parent.mkdir(parents=True, exist_ok=True)
+    test_source = ROOT / "android_native" / "tests" / "guest_address_space_tests.cpp"
+    address_source = ROOT / "android_native" / "guest_address_space.cpp"
+    run([
+        compiler,
+        "-std=c++17",
+        "-O2",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        f"-I{ROOT / 'android_native'}",
+        str(test_source),
+        str(address_source),
+        "-o",
+        str(output),
+    ])
+    subprocess.run([str(output)], cwd=ROOT, check=True)
+
+
 def build_linux_host() -> None:
     compiler = os.environ.get("CXX") or shutil.which("clang++") or shutil.which("c++")
     if not compiler:
         raise RuntimeError("No host C++ compiler found (set CXX or install clang++).")
+    build_guest_address_tests(compiler)
     output = OUT / "linux.x86_64" / "libnsmb_android_bridge.so"
     build_shared(compiler, output, ["-Wl,--no-undefined"])
     print(f"Built Linux editor-load bridge: {output.relative_to(ROOT)}")
