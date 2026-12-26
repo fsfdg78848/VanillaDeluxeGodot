@@ -1,5 +1,6 @@
 #include "gd.h"
 #include "guest_address_space.h"
+#include "ds_memory_layout.h"
 
 #include <stdint.h>
 
@@ -32,6 +33,12 @@ void get_diagnostics(void *, const void *const *, gd::Var &ret) {
     result.set("guest_address_mapper_ready", gd::Var::boolean(true));
     result.set("guest_address_self_test", gd::Var::boolean(vd::guest::self_test()));
     result.set("guest_address_model", gd::Var::text("uint32_t guest addresses mapped to native-width host pointers"));
+    result.set("ds_memory_layout_ready", gd::Var::boolean(vd::ds::validate_layout()));
+    result.set("ds_memory_layout_self_test", gd::Var::boolean(vd::ds::self_test()));
+    result.set("ds_memory_region_count", gd::Var::integer(static_cast<int64_t>(vd::ds::region_count())));
+    result.set("ds_memory_layout_model", gd::Var::text(
+        "7 source-backed DS windows; 32MB low-address mirror over 32KB; main arena excludes host-only growth"
+    ));
     result.set("architecture", gd::Var::text(architecture_name()));
     result.set("pointer_bits", gd::Var::integer(sizeof(void *) * 8));
 #if defined(__ANDROID__)
@@ -46,7 +53,8 @@ void get_diagnostics(void *, const void *const *, gd::Var &ret) {
 
     gd::List blockers;
     blockers.add(gd::Var::text("The game source build still targets i686-pc-cygwin."));
-    blockers.add(gd::Var::text("The checked guest-address mapper is a standalone primitive; the original game sources do not use it yet."));
+    blockers.add(gd::Var::text("The guest mapper and DS memory catalog are tested standalone; original game sources do not use them yet."));
+    blockers.add(gd::Var::text("ROM file offsets and dynamically loaded overlay data are not yet represented as guest mappings."));
     blockers.add(gd::Var::text("The current core launcher and IPC use Win32 process, mapping, and event APIs."));
     blockers.add(gd::Var::text("The game host still uses x86 stack switching and Windows virtual-memory fault handling."));
     blockers.add(gd::Var::text("Android audio, input, threading, and save integration are not yet implemented for the full core."));
