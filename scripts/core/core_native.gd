@@ -74,6 +74,14 @@ static func file_path(file: String) -> String:
 static func _load() -> String:
 	if ClassDB.class_exists(&"NsmbCore"):
 		return ""
+	if OS.has_feature("android"):
+		if not ClassDB.class_exists(&"NsmbAndroidBridge"):
+			return "The Android ARM64 native bridge could not be loaded."
+		var bridge = ClassDB.instantiate(&"NsmbAndroidBridge")
+		if bridge == null:
+			return "The Android ARM64 native bridge class could not be created."
+		var info: Dictionary = bridge.call("diagnostics")
+		return str(info.get("message", "Android ARM64 bridge loaded; original game core is not ready."))
 	if not (OS.has_feature("windows") and OS.has_feature("x86_64")):
 		return "The original game code needs the 64-bit Windows version of the engine for now."
 	if not FileAccess.file_exists(file_path(LIBRARY)):
