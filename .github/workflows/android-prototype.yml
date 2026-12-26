@@ -122,7 +122,14 @@ jobs:
         run: adb start-server
 
       - name: Import and validate Godot project
-        run: godot --headless --editor --path . --quit
+        shell: bash
+        run: |
+          mkdir -p build/android
+          godot --headless --editor --path . --quit 2>&1 | tee build/android/godot_import.log
+          if grep -E "SCRIPT ERROR: (Parse Error|Compile Error)|ERROR: Failed to load script" build/android/godot_import.log; then
+            echo "Godot reported GDScript compilation errors."
+            exit 1
+          fi
 
       - name: Export debug APK
         run: |
