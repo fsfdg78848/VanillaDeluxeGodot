@@ -18,7 +18,9 @@ const OPTS := {
 		["mute", "Mute in Background", ["On", "Off"]], ["soundtest", "Sound Test", []]],
 	"Controls": [["device", "Device", ["Auto", "Gamepad", "Keyboard"]], ["remap", "Remap Buttons", []],
 		["prompts", "Button Prompts", ["Nintendo", "Xbox", "PlayStation"]], ["runtoggle", "Run Toggle", ["Off", "On"]],
-		["rumble", "Rumble", ["On", "Off"]], ["touch", "Touch Screen", ["Mouse", "Off"]]],
+		["rumble", "Rumble", ["On", "Off"]], ["touch", "Touch Controls", ["On", "Off"]],
+		["touch_size", "Touch Size", ["Normal", "Large", "Small"]],
+		["touch_opacity", "Touch Opacity", ["55%", "70%", "85%", "40%"]]],
 	"Game": [["lang", "Language", ["English"]], ["hud", "HUD Style", ["Wii", "DS"]],
 		["bottom", "DS Bottom Screen", ["Side Panel", "Hidden", "Below"]], ["schud", "Star Coin HUD", ["On", "Off"]],
 		["physics", "Original Physics", ["On"]], ["timer", "Show Timer", ["On", "Off"]]],
@@ -189,6 +191,10 @@ func rumble(weak: float, strong: float, secs: float) -> void:
 
 ## Asignaciones guardadas: {acción: {"key": código físico, "pad": botón}}.
 func _apply_input() -> void:
+	_ensure_action("run", [KEY_SHIFT])
+	_ensure_action("pause", [KEY_ESCAPE])
+	_ensure_action("move_up", [KEY_W, KEY_UP])
+	_ensure_action("move_down", [KEY_S, KEY_DOWN])
 	if not InputMap.has_action("use_item"):
 		InputMap.add_action("use_item")
 		var k := InputEventKey.new()
@@ -217,6 +223,16 @@ func _apply_input() -> void:
 				InputMap.action_add_event(a, jb)
 			else:
 				InputMap.action_add_event(a, e)
+
+
+func _ensure_action(action: String, keycodes: Array) -> void:
+	if not InputMap.has_action(action):
+		InputMap.add_action(action)
+	if InputMap.action_get_events(action).is_empty():
+		for code in keycodes:
+			var event := InputEventKey.new()
+			event.physical_keycode = int(code)
+			InputMap.action_add_event(action, event)
 
 
 func _first(a: String, e: InputEvent) -> bool:
