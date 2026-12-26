@@ -1,6 +1,9 @@
 #include "gd.h"
 #include "guest_address_space.h"
 #include "ds_memory_layout.h"
+#include "ds_memory_bindings.h"
+#include "guest_ptr32.h"
+#include "thread_scheduler_2.h"
 
 #include <stdint.h>
 
@@ -36,9 +39,19 @@ void get_diagnostics(void *, const void *const *, gd::Var &ret) {
     result.set("ds_memory_layout_ready", gd::Var::boolean(vd::ds::validate_layout()));
     result.set("ds_memory_layout_self_test", gd::Var::boolean(vd::ds::self_test()));
     result.set("ds_memory_region_count", gd::Var::integer(static_cast<int64_t>(vd::ds::region_count())));
-    result.set("ds_memory_layout_model", gd::Var::text(
-        "7 source-backed DS windows; 32MB low-address mirror over 32KB; main arena excludes host-only growth"
+    result.set("ds_memory_bindings_api_ready", gd::Var::boolean(true));
+    result.set("ds_memory_bindings_self_test", gd::Var::boolean(vd::ds::bindings_self_test()));
+    result.set("ds_memory_bindings_scope", gd::Var::text(
+        "checked caller-owned backing buffers; self-test uses stand-in buffers, not live game-core memory"
     ));
+    result.set("live_game_memory_bound", gd::Var::boolean(false));
+    result.set("guest_pointer_wrapper_bytes",
+               gd::Var::integer(static_cast<int64_t>(sizeof(vd::guest::GuestPtr32<uint8_t>))));
+    result.set("game_osthread_32bit_reference_bytes", gd::Var::integer(0xc0));
+    result.set("game_osthread_arm64_native_bytes",
+               gd::Var::integer(static_cast<int64_t>(sizeof(OSThread))));
+    result.set("game_osthread_matches_32bit_abi",
+               gd::Var::boolean(sizeof(OSThread) == 0xc0));
     result.set("architecture", gd::Var::text(architecture_name()));
     result.set("pointer_bits", gd::Var::integer(sizeof(void *) * 8));
 #if defined(__ANDROID__)
@@ -48,16 +61,17 @@ void get_diagnostics(void *, const void *const *, gd::Var &ret) {
 #endif
     result.set("game_code_abi", gd::Var::text("i686-pc-cygwin (32-bit x86)"));
     result.set("message", gd::Var::text(
-        "Android ARM64 GDExtension bridge loaded. The original 32-bit Windows game core is not yet ported."
+        "Android ARM64 diagnostic bridge loaded. DS memory binding API and ABI probes are present; the original game core is not running."
     ));
 
     gd::List blockers;
     blockers.add(gd::Var::text("The game source build still targets i686-pc-cygwin."));
-    blockers.add(gd::Var::text("The guest mapper and DS memory catalog are tested standalone; original game sources do not use them yet."));
+    blockers.add(gd::Var::text("DS memory bindings are tested with stand-in buffers; live hw_* arrays are not linked into this bridge."));
+    blockers.add(gd::Var::text("OSThread is 0xc0 bytes in the 32-bit reference ABI but has a different ARM64 native-pointer layout; raw pointer-bearing game structures still need migration."));
     blockers.add(gd::Var::text("ROM file offsets and dynamically loaded overlay data are not yet represented as guest mappings."));
     blockers.add(gd::Var::text("The current core launcher and IPC use Win32 process, mapping, and event APIs."));
     blockers.add(gd::Var::text("The game host still uses x86 stack switching and Windows virtual-memory fault handling."));
-    blockers.add(gd::Var::text("Android audio, input, threading, and save integration are not yet implemented for the full core."));
+    blockers.add(gd::Var::text("Android audio, input, threading, save integration, and application lifecycle handling are not implemented for the full core."));
     result.set("remaining_port_work", blockers.var());
     ret = result.var();
 }
