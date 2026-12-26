@@ -294,7 +294,7 @@ func _build_ui() -> void:
 	layer.add_child(clear_text)
 	var pause_menu := PortPauseMenu.new()
 	var pg := get_node_or_null("/root/PortGame")
-	var touch_enabled := pg == null or pg.value("touch") != "Off"
+	var touch_enabled: bool = pg == null or pg.value("touch") != "Off"
 	if touch_enabled and (OS.has_feature("mobile") or OS.get_environment("TOUCH_CONTROLS") != ""):
 		var touch_controls := PortTouchControls.new()
 		_touch_controls = touch_controls
