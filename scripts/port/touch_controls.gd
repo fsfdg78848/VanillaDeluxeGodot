@@ -20,6 +20,14 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_read_settings()
+	refresh_layout()
+
+
+## Called after the game switches between widescreen and the two-screen DS layout.
+func refresh_layout() -> void:
+	if not is_inside_tree():
+		return
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	queue_redraw()
 
 
