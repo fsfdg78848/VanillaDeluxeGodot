@@ -11,8 +11,12 @@ bool range_end(Address base, size_t size, uint64_t &end) noexcept {
     if (base == 0 || size == 0) {
         return false;
     }
-    end = static_cast<uint64_t>(base) + static_cast<uint64_t>(size);
-    return end <= kAddressLimit;
+    const uint64_t span = static_cast<uint64_t>(size);
+    if (span > kAddressLimit - static_cast<uint64_t>(base)) {
+        return false;
+    }
+    end = static_cast<uint64_t>(base) + span;
+    return true;
 }
 
 bool host_range_end(const void *host, size_t size, uintptr_t &begin, uintptr_t &end) noexcept {
@@ -74,10 +78,11 @@ const void *AddressSpace::resolve_bytes(Address address, size_t size, Access acc
         return nullptr;
     }
 
-    const uint64_t end = static_cast<uint64_t>(address) + static_cast<uint64_t>(size);
-    if (end > kAddressLimit) {
+    const uint64_t span = static_cast<uint64_t>(size);
+    if (span > kAddressLimit - static_cast<uint64_t>(address)) {
         return nullptr;
     }
+    const uint64_t end = static_cast<uint64_t>(address) + span;
 
     for (size_t i = 0; i < count_; ++i) {
         const Region &region = regions_[i];
