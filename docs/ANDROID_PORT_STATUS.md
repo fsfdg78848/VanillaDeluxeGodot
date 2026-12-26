@@ -73,6 +73,12 @@ It does **not** prove that the original DS game C++ sources compile for ARM64, r
 
 Do not mark the full Android port ready until the bridge reports a real core implementation and device testing confirms it.
 
+## Phase 4: 32-bit guest address-space foundation
+
+A checked address-space module now maps explicit `uint32_t` guest addresses to native-width host pointers. It rejects overlapping or out-of-range guest regions, checks translation bounds and write permissions, supports reverse mapping, and verifies typed alignment. CI runs deterministic host tests and links the same implementation into the Android ARM64 bridge.
+
+This module is deliberately **not yet wired into the original game sources**. The current game build still targets `i686-pc-cygwin`, the original hardware header returns raw pointers for unmapped DS addresses, game structures assume 32-bit pointers, host fibers use x86 assembly, and rewind/state capture depends on Windows memory protection. See [ANDROID_ABI_GUEST_ADDRESS_SPACE.md](ANDROID_ABI_GUEST_ADDRESS_SPACE.md).
+
 ## Test checklist on a real Android device
 
 1. Install the debug APK and confirm it starts without a missing-library error.
